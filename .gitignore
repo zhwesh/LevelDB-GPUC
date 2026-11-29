@@ -1,0 +1,31 @@
+# 构建产物
+build/
+build-*/
+out/
+*.o
+a.out
+
+# 测试产物与数据
+test/bin/
+test/data/
+
+# 实验草稿与临时目录
+.agent/
+__pycache__/
+*.pyc
+
+# 工作区管理文件
+AGENTS.md
+require.txt
+
+# 编辑器与系统文件
+.vscode/
+*.sw*
+.DS_Store
+
+# 私人材料（结题报告、立项报告、汇报材料不进仓库）
+结题报告.doc
+结题报告.docx
+结题报告汇报.pptx
+立项报告.doc
+*.dps
