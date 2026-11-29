@@ -781,10 +781,10 @@ Status VersionSet::LogAndApply(VersionEdit* edit, port::Mutex* mu) {
   // Build and install one version at a time.  LogAndApply() releases mu while
   // writing the manifest; without this lock a second caller could build a
   // version from the old current_ and overwrite the first caller's edit.
-  // mu may be null for a manual compaction triggered before recovery.
-  if (mu != nullptr) mu->Unlock();
+  // install_mutex_ serializes the version build across compaction workers.
+  mu->Unlock();
   install_mutex_.Lock();
-  if (mu != nullptr) mu->Lock();
+  mu->Lock();
 
   if (edit->has_log_number_) {
     assert(edit->log_number_ >= log_number_);
@@ -826,7 +826,7 @@ Status VersionSet::LogAndApply(VersionEdit* edit, port::Mutex* mu) {
 
   // Unlock during expensive MANIFEST log write
   {
-    if (mu != nullptr) mu->Unlock();
+    mu->Unlock();
 
     // Write new record to MANIFEST log
     if (s.ok()) {
@@ -847,7 +847,7 @@ Status VersionSet::LogAndApply(VersionEdit* edit, port::Mutex* mu) {
       s = SetCurrentFile(env_, dbname_, manifest_file_number_);
     }
 
-    if (mu != nullptr) mu->Lock();
+    mu->Lock();
   }
 
   // Install the new version
