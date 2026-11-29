@@ -983,6 +983,8 @@ void DBImpl::BackgroundCompaction() {
   } else {
     const int max_cpu = std::max(1, options_.compaction_threads - 1);
     c = versions_->PickCompaction([this, max_cpu](Compaction* candidate) {
+      // PickCompaction runs under mutex_ (BackgroundCompaction holds it).
+      mutex_.AssertHeld();
       if (!CompactionRangeIsFree(candidate)) {
         return false;
       }
@@ -1268,7 +1270,11 @@ Status DBImpl::DoCompactionWork(CompactionState* compact) {
 #endif
 
   if (!gpu_done) {
+  // versions_ is guarded by mutex_; build the input iterator under the
+  // lock (as upstream does), then release it for the merge loop.
+  mutex_.Lock();
   Iterator* input = versions_->MakeInputIterator(compact->compaction);
+  mutex_.Unlock();
   input->SeekToFirst();
   ParsedInternalKey ikey;
   std::string current_user_key;
